@@ -51,7 +51,13 @@
 
 <div align="center">
 
-![Snake animation](https://raw.githubusercontent.com/testagrossa-franco/testagrossa-franco/output/github-contribution-grid-snake-dark.svg?v=1)
+*All contributions, private and public*
+
+![Snake eating the grid of all contributions](https://raw.githubusercontent.com/testagrossa-franco/testagrossa-franco/output/github-contribution-grid-snake-all-dark.svg)
+
+*Public contributions*
+
+![Snake eating the grid of public contributions](https://raw.githubusercontent.com/testagrossa-franco/testagrossa-franco/output/github-contribution-grid-snake-dark.svg?v=1)
 
 </div>
 
