@@ -47,6 +47,16 @@
 
 ---
 
+## 🔀 Pull Requests
+
+<div align="center">
+
+![Pull requests opened, merged, closed and reviewed](https://raw.githubusercontent.com/testagrossa-franco/testagrossa-franco/output/pull-requests.svg)
+
+</div>
+
+---
+
 ## 🐍 Contribution Snake
 
 <div align="center">

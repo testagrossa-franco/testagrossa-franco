@@ -101,11 +101,37 @@ ${peakLabel}`,
   })
 }
 
-// GitHub answers 200 with public contributions only when a classic token lacks
-// read:user, so the calendar looks valid and is short by every private commit.
+const PULL_REQUEST_STATES = [
+  { key: 'opened', label: 'Opened', color: '#3fb950' },
+  { key: 'merged', label: 'Merged', color: '#a371f7' },
+  { key: 'closed', label: 'Closed', color: '#f85149' },
+  { key: 'reviewed', label: 'Reviewed', color: '#4493f8' },
+]
+
+export const renderPullRequests = (counts) => {
+  const column = (WIDTH - 48) / PULL_REQUEST_STATES.length
+  const subtitle = 'All time, in private and public repositories'
+  const tiles = PULL_REQUEST_STATES.map(({ key, label, color }, i) => {
+    const left = 24 + column * i
+    return `<text x="${left}" y="104" font-size="32" font-weight="600" fill="${TEXT}">${count(counts[key])}</text>
+<circle cx="${left + 5}" cy="124" r="4" fill="${color}"/>
+<text x="${left + 16}" y="128.5" font-size="13" fill="${MUTED}">${label}</text>`
+  }).join('\n')
+
+  return card({
+    height: 152,
+    title: 'Pull requests',
+    description: `${subtitle}: ${PULL_REQUEST_STATES.map(({ key, label }) => `${count(counts[key])} ${label.toLowerCase()}`).join(', ')}`,
+    body: `<text x="24" y="56" font-size="13" fill="${MUTED}">${subtitle}</text>
+${tiles}`,
+  })
+}
+
+// GitHub answers 200 with public data only when a classic token lacks the scope,
+// so the numbers look valid and are short by everything private.
 // Fine-grained tokens send no x-oauth-scopes header.
-export const readsPrivateContributions = (scopes) =>
-  scopes === null || scopes.split(',').some((scope) => ['read:user', 'user'].includes(scope.trim()))
+export const grants = (scopes, accepted) =>
+  scopes === null || scopes.split(',').some((scope) => accepted.includes(scope.trim()))
 
 const graphql = async (token, query) => {
   const response = await fetch('https://api.github.com/graphql', {
@@ -126,10 +152,33 @@ const fetchCalendarWeeks = async (token) => {
     token,
     '{ viewer { contributionsCollection { contributionCalendar { weeks { contributionDays { date contributionCount } } } } } }',
   )
-  if (!readsPrivateContributions(scopes)) {
+  if (!grants(scopes, ['read:user', 'user'])) {
     throw new Error(`CONTRIBUTIONS_TOKEN needs the read:user scope to count private contributions; it has: ${scopes}`)
   }
   return data.viewer.contributionsCollection.contributionCalendar.weeks
+}
+
+const fetchPullRequestCounts = async (token) => {
+  const { data, scopes } = await graphql(
+    token,
+    `{
+      viewer {
+        opened: pullRequests { totalCount }
+        merged: pullRequests(states: MERGED) { totalCount }
+        closed: pullRequests(states: CLOSED) { totalCount }
+      }
+      reviewed: search(query: "type:pr reviewed-by:@me -author:@me", type: ISSUE) { issueCount }
+    }`,
+  )
+  if (!grants(scopes, ['repo'])) {
+    throw new Error(`PULL_REQUESTS_TOKEN needs the repo scope to count pull requests in private repositories; it has: ${scopes}`)
+  }
+  return {
+    opened: data.viewer.opened.totalCount,
+    merged: data.viewer.merged.totalCount,
+    closed: data.viewer.closed.totalCount,
+    reviewed: data.reviewed.issueCount,
+  }
 }
 
 const requireEnv = (name) => {
@@ -140,9 +189,13 @@ const requireEnv = (name) => {
 
 const main = async () => {
   const outDir = process.argv[2] ?? 'dist'
-  const weeks = await fetchCalendarWeeks(requireEnv('CONTRIBUTIONS_TOKEN'))
+  const [weeks, pullRequests] = await Promise.all([
+    fetchCalendarWeeks(requireEnv('CONTRIBUTIONS_TOKEN')),
+    fetchPullRequestCounts(requireEnv('PULL_REQUESTS_TOKEN')),
+  ])
   await mkdir(outDir, { recursive: true })
   await writeFile(join(outDir, 'contribution-graph.svg'), renderContributionGraph(daysSinceFirstContribution(weeks)))
+  await writeFile(join(outDir, 'pull-requests.svg'), renderPullRequests(pullRequests))
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
