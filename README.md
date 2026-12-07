@@ -41,7 +41,7 @@
 
 <div align="center">
 
-[![Activity Graph](https://activity-graph-brown.vercel.app/graph?username=testagrossa-franco&theme=tokyo-night&hide_border=true&area=true&days=365)](https://github.com/ashutosh00710/github-readme-activity-graph)
+![Contributions per day, private and public](https://raw.githubusercontent.com/testagrossa-franco/testagrossa-franco/output/contribution-graph.svg)
 
 </div>
 
